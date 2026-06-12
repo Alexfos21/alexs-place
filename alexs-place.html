@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Alex's Place</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #FAF9F7;
+    --surface: #FFFFFF;
+    --border: rgba(0,0,0,0.09);
+    --border-strong: rgba(0,0,0,0.18);
+    --text: #1A1A1A;
+    --muted: #6B6B6B;
+    --hint: #A0A0A0;
+    --green-bg: #EAF3DE;
+    --green-text: #27500A;
+    --green-dot: #639922;
+    --amber-bg: #FAEEDA;
+    --amber-text: #633806;
+    --amber-dot: #BA7517;
+    --red-bg: #FCEBEB;
+    --red-text: #791F1F;
+    --red-dot: #E24B4A;
+    --radius: 14px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0 0 4rem;
+  }
+
+  header {
+    padding: 3rem 1.5rem 1.5rem;
+    max-width: 520px;
+    margin: 0 auto;
+  }
+
+  .eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--hint);
+    margin-bottom: 0.4rem;
+  }
+
+  h1 {
+    font-size: 28px;
+    font-weight: 600;
+    letter-spacing: -0.5px;
+    margin-bottom: 0.35rem;
+  }
+
+  .subtitle {
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  main {
+    max-width: 520px;
+    margin: 0 auto;
+    padding: 0 1.25rem;
+  }
+
+  .activity-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 0.6rem;
+  }
+
+  .card-icon {
+    font-size: 20px;
+    width: 32px;
+    text-align: center;
+    flex-shrink: 0;
+  }
+
+  .card-name {
+    font-size: 15px;
+    font-weight: 500;
+    flex: 1;
+  }
+
+  .status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 12px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 999px;
+  }
+
+  .status-pill .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .pill-open { background: var(--green-bg); color: var(--green-text); }
+  .pill-open .dot { background: var(--green-dot); }
+  .pill-notice { background: var(--amber-bg); color: var(--amber-text); }
+  .pill-notice .dot { background: var(--amber-dot); }
+  .pill-busy { background: var(--red-bg); color: var(--red-text); }
+  .pill-busy .dot { background: var(--red-dot); }
+
+  .card-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .notice-tag {
+    font-size: 12px;
+    color: var(--muted);
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 3px 8px;
+  }
+
+  .card-note {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 0.5rem;
+    line-height: 1.5;
+    font-style: italic;
+  }
+
+  .edit-toggle {
+    text-align: center;
+    margin-top: 2rem;
+  }
+
+  .edit-toggle button {
+    font-size: 13px;
+    color: var(--hint);
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 6px 12px;
+    border-radius: var(--radius-sm);
+    transition: color 0.15s;
+  }
+
+  .edit-toggle button:hover { color: var(--muted); }
+
+  /* PIN overlay */
+  #pin-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.35);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 1.5rem;
+  }
+
+  #pin-overlay.visible { display: flex; }
+
+  .pin-box {
+    background: var(--surface);
+    border-radius: var(--radius);
+    padding: 2rem 1.75rem;
+    width: 100%;
+    max-width: 320px;
+    text-align: center;
+  }
+
+  .pin-box h2 { font-size: 17px; font-weight: 600; margin-bottom: 0.35rem; }
+  .pin-box p { font-size: 13px; color: var(--muted); margin-bottom: 1.25rem; }
+
+  .pin-input {
+    width: 100%;
+    font-size: 22px;
+    letter-spacing: 0.3em;
+    text-align: center;
+    padding: 10px;
+    border: 1.5px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    outline: none;
+    background: var(--bg);
+    color: var(--text);
+    margin-bottom: 0.75rem;
+  }
+
+  .pin-input:focus { border-color: #888; }
+
+  .pin-error { font-size: 12px; color: var(--red-text); min-height: 16px; margin-bottom: 0.5rem; }
+
+  .btn-row { display: flex; gap: 8px; }
+
+  .btn {
+    flex: 1;
+    padding: 10px;
+    border-radius: var(--radius-sm);
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    border: 0.5px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    transition: background 0.1s;
+  }
+
+  .btn:hover { background: #EFEFEF; }
+  .btn-primary { background: var(--text); color: var(--surface); border-color: var(--text); }
+  .btn-primary:hover { background: #333; }
+
+  /* Edit panel */
+  #edit-panel { display: none; }
+  #edit-panel.visible { display: block; }
+
+  .edit-card {
+    background: var(--surface);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.1rem 1.25rem;
+    margin-bottom: 0.75rem;
+  }
+
+  .edit-card-top {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 1rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 0.5px solid var(--border);
+  }
+
+  .field-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 0.65rem;
+  }
+
+  .field-label {
+    font-size: 12px;
+    color: var(--muted);
+    width: 58px;
+    flex-shrink: 0;
+  }
+
+  select, input[type="text"] {
+    font-size: 13px;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border-strong);
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    width: 100%;
+  }
+
+  select:focus, input[type="text"]:focus { border-color: #888; }
+
+  .save-bar {
+    text-align: center;
+    margin-top: 1.25rem;
+  }
+
+  .save-bar button {
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 28px;
+    border-radius: var(--radius-sm);
+    border: 0.5px solid var(--border-strong);
+    background: var(--text);
+    color: var(--surface);
+    cursor: pointer;
+  }
+
+  .save-bar button:hover { background: #333; }
+
+  .section-label {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--hint);
+    margin: 1.75rem 0 0.75rem;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(10px);
+    background: var(--text);
+    color: var(--surface);
+    font-size: 13px;
+    padding: 10px 20px;
+    border-radius: 999px;
+    opacity: 0;
+    transition: opacity 0.2s, transform 0.2s;
+    pointer-events: none;
+    white-space: nowrap;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 400px) {
+    h1 { font-size: 24px; }
+    .card-name { font-size: 14px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <p class="eyebrow">Availability</p>
+  <h1>Alex's Place 🏠</h1>
+  <p class="subtitle" id="header-sub">Here's what's looking like right now — check before you head over.</p>
+</header>
+
+<main>
+  <div id="view-panel"></div>
+
+  <div class="edit-toggle">
+    <button onclick="showPinOverlay()">⚙ Edit my availability</button>
+  </div>
+
+  <div id="edit-panel">
+    <p class="section-label">Edit your availability</p>
+    <div id="edit-cards"></div>
+    <div class="save-bar">
+      <button onclick="saveChanges()">Save changes</button>
+    </div>
+  </div>
+</main>
+
+<div id="pin-overlay">
+  <div class="pin-box">
+    <h2>Enter your PIN</h2>
+    <p>Only Alex can edit this.</p>
+    <input class="pin-input" type="password" inputmode="numeric" maxlength="8" id="pin-input" placeholder="••••" />
+    <p class="pin-error" id="pin-error"></p>
+    <div class="btn-row">
+      <button class="btn" onclick="hidePinOverlay()">Cancel</button>
+      <button class="btn btn-primary" onclick="checkPin()">Unlock</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast">Changes saved!</div>
+
+<script>
+const CORRECT_PIN = '1041';
+
+const NOTICE_OPTIONS = ['15 min','30 min','1 hr','2 hrs','4 hrs','same day','1 day','2 days'];
+
+const STATUS_META = {
+  open:   { label: 'Open — drop in anytime', pillClass: 'pill-open' },
+  notice: { label: 'Notice needed',          pillClass: 'pill-notice' },
+  busy:   { label: 'Not available',          pillClass: 'pill-busy' },
+};
+
+let state = JSON.parse(localStorage.getItem('alexplace_state') || 'null') || [
+  { id:1, icon:'☀️', name:'Lunch hangout',    status:'open',   notice:'30 min', note:'Good for spontaneous plans!' },
+  { id:2, icon:'🌙', name:'Dinner hangout',   status:'notice', notice:'2 hrs',  note:'Give me a heads up so I can tidy up.' },
+  { id:3, icon:'🛏️', name:'Sleepover',        status:'notice', notice:'1 day',  note:'Need to prep the guest room.' },
+  { id:4, icon:'🎬', name:'Movie night',      status:'open',   notice:'1 hr',   note:'' },
+  { id:5, icon:'🏃', name:'Workout / walk',   status:'busy',   notice:'30 min', note:'Swamped this week.' },
+];
+
+function saveState() {
+  localStorage.setItem('alexplace_state', JSON.stringify(state));
+}
+
+function renderView() {
+  const wrap = document.getElementById('view-panel');
+  wrap.innerHTML = '';
+  state.forEach(a => {
+    const s = STATUS_META[a.status];
+    let noticeHtml = '';
+    if (a.status === 'notice') {
+      noticeHtml = `<span class="notice-tag">⏱ ${a.notice} notice</span>`;
+    } else if (a.status === 'open' && a.notice) {
+      noticeHtml = `<span class="notice-tag" style="opacity:0.6">ideally ${a.notice} heads up</span>`;
+    }
+    const noteHtml = a.note ? `<p class="card-note">${a.note}</p>` : '';
+    wrap.innerHTML += `
+      <div class="activity-card">
+        <div class="card-top">
+          <span class="card-icon">${a.icon}</span>
+          <span class="card-name">${a.name}</span>
+          <span class="status-pill ${s.pillClass}"><span class="dot"></span>${a.status === 'open' ? 'Open' : a.status === 'notice' ? 'Notice needed' : 'Unavailable'}</span>
+        </div>
+        <div class="card-meta">${noticeHtml}</div>
+        ${noteHtml}
+      </div>`;
+  });
+}
+
+function renderEdit() {
+  const wrap = document.getElementById('edit-cards');
+  wrap.innerHTML = '';
+  state.forEach(a => {
+    const statusOpts = Object.entries(STATUS_META).map(([k,v]) =>
+      `<option value="${k}" ${a.status===k?'selected':''}>${v.label}</option>`).join('');
+    const noticeOpts = NOTICE_OPTIONS.map(o =>
+      `<option value="${o}" ${a.notice===o?'selected':''}>${o}</option>`).join('');
+    wrap.innerHTML += `
+      <div class="edit-card">
+        <div class="edit-card-top">
+          <span class="card-icon">${a.icon}</span>
+          <span class="card-name">${a.name}</span>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Status</span>
+          <select onchange="updateField(${a.id},'status',this.value)">${statusOpts}</select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Notice</span>
+          <select onchange="updateField(${a.id},'notice',this.value)">${noticeOpts}</select>
+        </div>
+        <div class="field-row">
+          <span class="field-label">Note</span>
+          <input type="text" value="${a.note}" placeholder="Optional message for friends…" onchange="updateField(${a.id},'note',this.value)" />
+        </div>
+      </div>`;
+  });
+}
+
+function updateField(id, field, value) {
+  const item = state.find(a => a.id === id);
+  if (item) item[field] = value;
+}
+
+function saveChanges() {
+  saveState();
+  renderView();
+  showToast('Changes saved!');
+}
+
+function showPinOverlay() {
+  document.getElementById('pin-overlay').classList.add('visible');
+  document.getElementById('pin-input').value = '';
+  document.getElementById('pin-error').textContent = '';
+  setTimeout(() => document.getElementById('pin-input').focus(), 100);
+}
+
+function hidePinOverlay() {
+  document.getElementById('pin-overlay').classList.remove('visible');
+}
+
+function checkPin() {
+  const val = document.getElementById('pin-input').value.trim();
+  if (val === CORRECT_PIN) {
+    hidePinOverlay();
+    document.getElementById('edit-panel').classList.add('visible');
+    renderEdit();
+    document.getElementById('edit-panel').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  } else {
+    document.getElementById('pin-error').textContent = 'Incorrect PIN. Try again.';
+    document.getElementById('pin-input').value = '';
+    document.getElementById('pin-input').focus();
+  }
+}
+
+document.getElementById('pin-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') checkPin();
+  if (e.key === 'Escape') hidePinOverlay();
+});
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+renderView();
+</script>
+</body>
+</html>
